@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from functools import partial
-from types import FunctionType
+from typing import Any
 
 from django import urls
 from django.apps import AppConfig
@@ -18,14 +19,14 @@ def null_generator():
 
 def _distilled_path(
     route: str,
-    view: FunctionType,
+    view: Callable[..., Any],
     kwargs: dict | None = None,
     name: str | None = None,
     distill_path: bool = False,
-    distill_func: FunctionType | None = None,
+    distill_func: Callable[..., Any] | None = None,
     distill_file: str | None = None,
-    distill_status_codes: tuple[int] | None = None,
-    Pattern: RegexPattern | RoutePattern | None = None,
+    distill_status_codes: tuple[int, ...] | None = None,
+    Pattern: type[RegexPattern] | type[RoutePattern] | None = None,
 ) -> URLResolver | URLPattern:
     pattern_or_resolver = conf._path(route, view, kwargs, name, Pattern=Pattern)
     if distill_path and isinstance(pattern_or_resolver, resolvers.URLPattern):
@@ -60,14 +61,6 @@ def _distilled_path(
     return pattern_or_resolver
 
 
-def _distilled_path_enabled(*args, **kwargs) -> URLResolver | URLPattern:
-    """
-    Wrapper for _distilled_path called by the legacy distill_path function which defaults distill_path to True.
-    """
-    kwargs["distill_path"] = True
-    return _distilled_path(*args, **kwargs)
-
-
 class DistillConfig(AppConfig):
     name = "django_distill"
 
@@ -80,14 +73,6 @@ class DistillConfig(AppConfig):
         urls.conf.re_path = partial(_distilled_path, Pattern=RegexPattern)
         urls.path = urls.conf.path
         urls.re_path = urls.conf.re_path
-
-        # Shims to make the interface compatible with django_distill > 4.0.0
-        django_distill.distill_path = partial(
-            _distilled_path_enabled, Pattern=RoutePattern
-        )
-        django_distill.distill_re_path = partial(
-            _distilled_path_enabled, Pattern=RegexPattern
-        )
 
         # Iterate all loaded URLs and store any URLs defined as a Distilled path.
         for pattern, namespace, _ in iter_url_patterns():
