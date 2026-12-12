@@ -7,6 +7,7 @@ from types import TracebackType
 from django.conf import settings
 from django.urls import URLPattern
 from django.utils.translation import activate as activate_lang
+from django.utils.translation import override as override_lang
 from typing_extensions import Self
 
 from django_distill.urls import get_distilled_url_by_name, get_distilled_urls
@@ -221,9 +222,17 @@ class DistillRenderer:
             rtn = []
             pattern, param_set, _uri = item
             for lang in get_langs():
-                rtn.append((pattern,) + render_pattern(pattern, param_set, lang))
+                # Gives the caller its language back when rendering in its thread.
+                with override_lang(lang):
+                    rtn.append((pattern,) + render_pattern(pattern, param_set, lang))
             return rtn
 
+        if self.concurrency <= 1:
+            # Render on this thread's database connection,
+            # so views see rows a test has not committed.
+            for item in self.get_urls_to_render():
+                yield from _render(item)
+            return
         with ThreadPoolExecutor(max_workers=self.concurrency) as executor:
             results = executor.map(_render, self.get_urls_to_render())
             for result in results:

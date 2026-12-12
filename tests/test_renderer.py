@@ -4,8 +4,9 @@ from django.apps import apps as django_apps
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.core.exceptions import ImproperlyConfigured
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils.translation import activate as activate_lang
+from django.utils.translation import get_language, override
 
 from django_distill.errors import DistillError
 from django_distill.renderer import DistillRenderer, render_uri, write_single_pattern
@@ -530,3 +531,26 @@ class StaticSiteRendererTestSuite(TransactionTestCase):
 
         self.assertFalse(settings.DEBUG)
         self.assertEqual(settings.ALLOWED_HOSTS, ["original.domain.com"])
+
+
+class StaticSiteRendererInTransactionTestSuite(TestCase):
+    """Rendering inside a TestCase, whose rows only its own database connection sees."""
+
+    def test_renders_rows_created_in_the_test(self):
+        site = django_apps.get_model("sites.Site")
+        page = FlatPage.objects.create(
+            url="/flat/in-test.html",
+            title="in-test",
+            content="in-test",
+            template_name="flatpage.html",
+        )
+        page.sites.add(site.objects.get_current())
+        with DistillRenderer([get_distilled_url_by_name("path-flatpage")]) as r:
+            uris = [uri for _pattern, uri, *_rest in r.render()]
+        self.assertEqual(uris, ["/path/flatpage/flat/in-test.html"])
+
+    def test_rendering_keeps_the_active_language(self):
+        with override("de"):
+            with DistillRenderer([get_distilled_url_by_name("path-no-param")]) as r:
+                list(r.render())
+            self.assertEqual(get_language(), "de")
