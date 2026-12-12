@@ -4,7 +4,9 @@ from io import BytesIO
 from types import FunctionType, GeneratorType
 from urllib.parse import urlencode
 
+from django.core.signals import request_started
 from django.core.wsgi import get_wsgi_application
+from django.db import close_old_connections
 from django.urls import NoReverseMatch, reverse
 
 from django_distill.errors import DistillError
@@ -63,7 +65,13 @@ def internal_wsgi_request(
 
         return write
 
-    response_chunks = application(env, start_response)
+    # Like Django's test client, keep the caller's database connections open.
+    # Closing one would end a test's transaction.
+    request_started.disconnect(close_old_connections)
+    try:
+        response_chunks = application(env, start_response)
+    finally:
+        request_started.connect(close_old_connections)
 
     # Collect all response chunks
     for chunk in response_chunks:
