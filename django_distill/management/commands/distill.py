@@ -66,6 +66,9 @@ class Command(BaseCommand):
             "--exclude-staticfiles", dest="exclude_staticfiles", action="store_true"
         )
         parser.add_argument(
+            "--exclude-mediafiles", dest="exclude_mediafiles", action="store_true"
+        )
+        parser.add_argument(
             "--generate-redirects", dest="generate_redirects", action="store_true"
         )
         parser.add_argument(
@@ -149,6 +152,9 @@ class Command(BaseCommand):
             "    --exclude-staticfiles - when generating a local static site, exclude static files"
         )
         self.write(
+            "    --exclude-mediafiles - when generating a local static site, exclude media files"
+        )
+        self.write(
             "    --generate-redirects - create static HTML redirect pages for any 301 or 303 redirects"
         )
         self.write(
@@ -168,6 +174,7 @@ class Command(BaseCommand):
         output_directory = Path(output_directory).resolve()
         force = options.get("force")
         exclude_staticfiles = options.get("exclude_staticfiles")
+        exclude_mediafiles = options.get("exclude_mediafiles")
         if options.get("collectstatic"):
             self.write('Running "collectstatic" ...')
             run_collectstatic()
@@ -209,7 +216,9 @@ class Command(BaseCommand):
             ) as renderer:
                 renderer.render_to_directory(output_directory)
             if not exclude_staticfiles:
-                copy_static_and_media_files(output_directory)
+                copy_static_and_media_files(
+                    output_directory, exclude_mediafiles=exclude_mediafiles
+                )
         except DistillError as e:
             raise CommandError(str(e)) from e
         self.write("")
@@ -224,6 +233,7 @@ class Command(BaseCommand):
         target_options, publisher_class = load_target(target_name)
         collectstatic = options.get("collectstatic")
         exclude_staticfiles = options.get("exclude_staticfiles")
+        exclude_mediafiles = options.get("exclude_mediafiles")
         generate_redirects = options.get("generate_redirects")
         parallel_render = options.get("parallel_render")
         skip_verify = options.get("skip_verify")
@@ -262,7 +272,9 @@ class Command(BaseCommand):
                 ) as renderer:
                     renderer.render_to_directory(tmpdirpath)
                 if not exclude_staticfiles:
-                    copy_static_and_media_files(tmpdirpath)
+                    copy_static_and_media_files(
+                        tmpdirpath, exclude_mediafiles=exclude_mediafiles
+                    )
                 if generate_redirects:
                     self.write("Generating redirects ...")
                     render_redirects(tmpdirpath)

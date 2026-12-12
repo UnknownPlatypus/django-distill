@@ -362,6 +362,9 @@ various Django modules and plugins.
 `--exclude-staticfiles`: Do not copy any static files at all, only render output from
 Django views.
 
+`--exclude-mediafiles`: Do not copy media files from `MEDIA_ROOT`, only static files
+from `STATIC_ROOT`.
+
 `--parallel-render [number of threads]`: Render files in parallel on multiple
 threads, this can speed up rendering. Defaults to `1` thread.
 
@@ -408,6 +411,9 @@ various Django modules and plugins.
 
 `--exclude-staticfiles`: Do not copy any static files at all, only render output from
 Django views.
+
+`--exclude-mediafiles`: Do not copy media files from `MEDIA_ROOT`, only static files
+from `STATIC_ROOT`.
 
 `--skip-verify`: Do not test if files are correctly uploaded on the server.
 

@@ -1,4 +1,5 @@
 from io import StringIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -6,6 +7,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from django_distill.management.commands.distill import Command as DistillCommand
+from django_distill.utils import Path
 
 
 class DistillCommandsTestSuite(TestCase):
@@ -55,3 +57,20 @@ class DistillCommandsTestSuite(TestCase):
         self.assertTrue(cmd.debug)
         cmd.handle(subcommand="help")
         self.assertFalse(cmd.debug)
+
+    def test_exclude_mediafiles_flag(self):
+        with (
+            patch("django_distill.management.commands.distill.DistillRenderer"),
+            TemporaryDirectory() as tempdir,
+        ):
+            call_command(
+                "distill",
+                "generate",
+                "--output-directory",
+                tempdir,
+                "--force",
+                "--quiet",
+                "--exclude-mediafiles",
+            )
+            self.assertTrue((Path(tempdir) / "static" / "static-test.txt").is_file())
+            self.assertFalse((Path(tempdir) / "media").exists())

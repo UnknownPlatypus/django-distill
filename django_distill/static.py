@@ -49,6 +49,7 @@ def copy_static(
 
 def copy_static_and_media_files(
     output_dir: Path | str,
+    exclude_mediafiles: bool = False,
 ) -> bool:
     if isinstance(output_dir, str):
         output_dir = Path(output_dir)
@@ -64,6 +65,8 @@ def copy_static_and_media_files(
         log.error(
             "STATIC_URL and STATIC_ROOT must be set in settings.py to copy static files"
         )
+    if exclude_mediafiles:
+        return True
     media_url = str(getattr(settings, "MEDIA_URL", ""))
     media_root = str(getattr(settings, "MEDIA_ROOT", ""))
     if media_url and media_root:
